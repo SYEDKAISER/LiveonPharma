@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liveon Pharmaceutical — GST Invoice & Billing</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-badge">LP</div>
+        <div>
+          <div class="login-title">M/S Liveon Pharmaceutical</div>
+          <div class="login-sub">GST Invoice, Stock &amp; Billing Portal</div>
+        </div>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="field-group">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" required autocomplete="username" placeholder="Enter username" />
+        </div>
+        <div class="field-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter password" />
+        </div>
+        <div id="loginError" class="login-error hidden"></div>
+        <div id="loginDefaultHint" class="login-hint hidden">
+          Default first-time login: <strong>admin</strong> / <strong>admin123</strong> (change it after signing in).
+        </div>
+        <button type="submit" class="btn btn-primary login-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">LP</div>
+        <div>
+          <div class="brand-title" id="sidebarCompanyName">M/S Liveon Pharmaceutical</div>
+          <div class="brand-sub">GST Billing &amp; Batch Manager</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="invoice-builder">
+          <span class="nav-icon">+</span> New / Edit Invoice
+        </button>
+        <button class="nav-item" data-tab="invoices-list">
+          <span class="nav-icon">&#9776;</span> Invoices History
+        </button>
+        <button class="nav-item" data-tab="customers">
+          <span class="nav-icon">&#9786;</span> Customers / Distributors
+        </button>
+        <button class="nav-item" data-tab="medicines">
+          <span class="nav-icon">&#9877;</span> Medicines &amp; Batches
+        </button>
+        <button class="nav-item" data-tab="stock">
+          <span class="nav-icon">&#9744;</span> Stock &amp; Inventory
+        </button>
+        <button class="nav-item" data-tab="gst-reports">
+          <span class="nav-icon">&#9782;</span> GST Reports
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="nav-icon">&#9881;</span> Company Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="stat-mini">
+          <span>Next Invoice #</span>
+          <strong id="sidebarNextInv">-</strong>
+        </div>
+        <div class="stat-mini">
+          <span>Saved Invoices</span>
+          <strong id="sidebarInvCount">0</strong>
+        </div>
+        <div class="user-box col-span-2">
+          <div class="user-meta">
+            <strong id="sidebarUserName">-</strong>
+            <span id="sidebarUserRole">-</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost logout-btn" id="btnLogout">Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- TAB 1: INVOICE BUILDER -->
+      <section id="tab-invoice-builder" class="tab-panel active">
+        <header class="page-header">
+          <div>
+            <h1 id="builderTitle">Create GST Invoice</h1>
+            <p class="subtitle">Select customer, pick medicines &amp; batches, customize Rate, QTY &amp; Bonus, and generate PDF.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-ghost" id="btnResetInvoice">New Blank Invoice</button>
+            <button type="button" class="btn btn-secondary" id="btnPreviewDraftPdf">Preview PDF</button>
+            <button type="button" class="btn btn-primary" id="btnSaveInvoice">Save Invoice</button>
+            <button type="button" class="btn btn-accent" id="btnSaveAndPdf">Save &amp; Download PDF</button>
+          </div>
+        </header>
+
+        <div class="card invoice-meta-card">
+          <div class="meta-grid">
+            <div class="field-group col-span-2">
+              <div class="label-row">
+                <label for="invCustomerSelect">Bill To (Customer / Distributor) *</label>
+                <button type="button" class="link-btn" id="btnQuickAddCustomer">+ Add New Customer</button>
+              </div>
+              <select id="invCustomerSelect"></select>
+              <div class="customer-preview" id="invCustomerPreview">Select a customer / distributor...</div>
+            </div>
+
+            <div class="field-group">
+              <label for="invNumber">Invoice # *</label>
+              <input type="text" id="invNumber" placeholder="e.g. 524" />
+            </div>
+
+            <div class="field-group">
+              <label for="invDate">Invoice Date *</label>
+              <input type="date" id="invDate" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card items-card">
+          <div class="card-toolbar">
+            <h2>Invoice Particulars</h2>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-sm btn-ghost" id="btnQuickAddMedicine">+ New Medicine</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnQuickAddBatch">+ New Batch</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnAddLineItem">+ Add Row</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="line-items-table">
+              <thead>
+                <tr>
+                  <th style="width: 38px;">#</th>
+                  <th style="min-width: 170px;">Particular (Medicine)</th>
+                  <th style="min-width: 175px;">Batch (MRP / Exp)</th>
+                  <th style="width: 86px;">HSN</th>
+                  <th style="width: 70px;">QTY</th>
+                  <th style="width: 68px;">Unit</th>
+                  <th style="width: 66px;">Bonus</th>
+                  <th style="width: 68px;">MRP</th>
+                  <th style="width: 72px;">Rev MRP</th>
+                  <th style="width: 78px;">Expiry</th>
+                  <th style="width: 86px;">Rate</th>
+                  <th style="width: 84px;">Total</th>
+                  <th style="width: 62px;">SGST%</th>
+                  <th style="width: 74px;">SGST Amt</th>
+                  <th style="width: 62px;">CGST%</th>
+                  <th style="width: 74px;">CGST Amt</th>
+                  <th style="width: 92px;">Total Amt</th>
+                  <th style="width: 40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="invoiceLinesBody"></tbody>
+            </table>
+          </div>
+
+          <div class="invoice-summary-bar">
+            <div class="words-box">
+              <div class="words-label">Amount in Words</div>
+              <div class="words-value" id="summaryWords">Rupees Zero Only</div>
+              <div class="hint-text" id="lastRateHint">Tip: Rate, QTY, Bonus &amp; GST% can be customized per invoice &amp; customer.</div>
+              <div class="stock-warn-box hidden" id="invoiceStockWarn"></div>
+            </div>
+            <div class="totals-box">
+              <div class="tot-row"><span>Total (Taxable)</span><strong id="summarySubtotal">0</strong></div>
+              <div class="tot-row"><span>Add CGST</span><strong id="summaryCgst">0</strong></div>
+              <div class="tot-row"><span>Add SGST</span><strong id="summarySgst">0</strong></div>
+              <div class="tot-row grand"><span>Total Value</span><strong id="summaryTotalValue">0</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INVOICES HISTORY -->
+      <section id="tab-invoices-list" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>Invoices History</h1>
+            <p class="subtitle">View, edit, duplicate, print, or download PDF for any saved GST invoice.</p>
+          </div>
+          <div class="header-actions">
+            <input type="search" id="searchInvoices" class="search-input" placeholder="Search invoice #, customer, date..." />
+            <button type="button" class="btn btn-primary" id="btnGoNewInvoice">+ Create Invoice</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Date</th>
+                  <th>Customer / Distributor</th>
+                  <th>Items</th>
+                  <th class="num">Taxable Total</th>
+                  <th class="num">CGST</th>
+                  <th class="num">SGST</th>
+                  <th class="num">Total Value</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CUSTOMERS / DISTRIBUTORS -->
+      <section id="tab-customers" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>Customers / Distributors</h1>
+            <p class="subtitle">Manage billing parties with Drug License (DL No) and GSTIN details.</p>
+          </div>
+          <div class="header-actions">
+            <input type="search" id="searchCustomers" class="search-input" placeholder="Search customer, GSTIN, DL No..." />
+            <button type="button" class="btn btn-primary" id="btnAddCustomer">+ Add Customer / Distributor</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Address</th>
+                  <th>Phone</th>
+                  <th>DL No</th>
+                  <th>GSTIN</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MEDICINES & BATCHES -->
+      <section id="tab-medicines" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>Medicines &amp; Batches</h1>
+            <p class="subtitle">Each medicine can have multiple batches with distinct Batch No, MRP, Rev MRP, and Expiry Date.</p>
+          </div>
+          <div class="header-actions">
+            <input type="search" id="searchMedicines" class="search-input" placeholder="Search medicine, HSN, batch..." />
+            <button type="button" class="btn btn-secondary" id="btnMedReceiveStock">+ Receive Stock (New Batches)</button>
+            <button type="button" class="btn btn-primary" id="btnAddMedicine">+ Add Medicine</button>
+          </div>
+        </header>
+
+        <div id="medicinesContainer" class="medicines-grid"></div>
+      </section>
+
+      <!-- TAB 5: STOCK & INVENTORY -->
+      <section id="tab-stock" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>Stock &amp; Inventory</h1>
+            <p class="subtitle">Receive new medicine batches from pharmaceutical manufacturers, track batch stock, and view movements.</p>
+          </div>
+          <div class="header-actions">
+            <input type="search" id="searchStock" class="search-input" placeholder="Search medicine, batch, manufacturer..." />
+            <select id="filterStockStatus" style="width: 170px;">
+              <option value="all">All Batches</option>
+              <option value="low">Low Stock</option>
+              <option value="out">Out / Negative Stock</option>
+              <option value="expiring">Expiring Within 90d / Expired</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="btnOpenStockIn">Adjust Existing</button>
+            <button type="button" class="btn btn-primary" id="btnReceiveStock">+ Receive Stock (New Batches)</button>
+          </div>
+        </header>
+
+        <div class="kpi-grid" id="stockKpiGrid">
+          <div class="kpi-card"><span>Total Batches</span><strong id="kpiBatches">0</strong></div>
+          <div class="kpi-card"><span>Total Units in Stock</span><strong id="kpiTotalUnits">0</strong></div>
+          <div class="kpi-card kpi-warn"><span>Low Stock Batches</span><strong id="kpiLowStock">0</strong></div>
+          <div class="kpi-card kpi-danger"><span>Out / Negative Stock</span><strong id="kpiOutStock">0</strong></div>
+          <div class="kpi-card kpi-warn"><span>Expiring / Expired</span><strong id="kpiExpiring">0</strong></div>
+        </div>
+
+        <div class="card">
+          <div class="subtabs-bar">
+            <button type="button" class="subtab-btn stock-subtab active" data-stock-subtab="batches">Current Batch Stock</button>
+            <button type="button" class="subtab-btn stock-subtab" data-stock-subtab="purchases">Manufacturer Stock-In Receipts</button>
+            <button type="button" class="subtab-btn stock-subtab" data-stock-subtab="manufacturers">Manufacturing Companies</button>
+            <button type="button" class="subtab-btn stock-subtab" data-stock-subtab="movements">Stock Movements Ledger</button>
+          </div>
+
+          <!-- Subtab 1: Current Batch Stock -->
+          <div id="stock-panel-batches" class="stock-subpanel">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Particular (Medicine)</th>
+                    <th>Manufacturer / Company</th>
+                    <th>Batch No</th>
+                    <th>HSN</th>
+                    <th class="num">MRP</th>
+                    <th>Expiry</th>
+                    <th class="num">Available Stock</th>
+                    <th class="num">Alert Level</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="stockTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Manufacturer Stock-In Receipts -->
+          <div id="stock-panel-purchases" class="stock-subpanel hidden">
+            <div class="card-toolbar">
+              <h2>Inward Stock Receipts (From Manufacturers)</h2>
+              <button type="button" class="btn btn-sm btn-primary" id="btnReceiveStockSub">+ Receive New Shipment</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Arrival Date</th>
+                    <th>Supplier Bill #</th>
+                    <th>Manufacturing Company</th>
+                    <th>Batches / Items</th>
+                    <th class="num">Total Units In</th>
+                    <th class="num">Taxable</th>
+                    <th class="num">GST</th>
+                    <th class="num">Bill Total</th>
+                    <th style="text-align: right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="purchasesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 3: Manufacturing Companies -->
+          <div id="stock-panel-manufacturers" class="stock-subpanel hidden">
+            <div class="card-toolbar">
+              <h2>Pharmaceutical Manufacturing Companies</h2>
+              <button type="button" class="btn btn-sm btn-primary" id="btnAddManufacturer">+ Add Manufacturer</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Company Name</th>
+                    <th>Address</th>
+                    <th>Phone</th>
+                    <th>DL No</th>
+                    <th>GSTIN</th>
+                    <th style="text-align: right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="manufacturersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 4: Stock Movements Ledger -->
+          <div id="stock-panel-movements" class="stock-subpanel hidden">
+            <div class="card-toolbar">
+              <h2>Stock Movements Ledger</h2>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnShowAllMovements">Show All Movements</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Type</th>
+                    <th>Particular</th>
+                    <th>Batch No</th>
+                    <th class="num">Change</th>
+                    <th class="num">Balance After</th>
+                    <th>Reference</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="stockMovementsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: GST REPORTS -->
+      <section id="tab-gst-reports" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>GST Reports</h1>
+            <p class="subtitle">Generate GSTR-1 sales register, HSN summary, tax-slab totals, and export to PDF or Excel CSV.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary" id="btnPreviewGstPdf">Preview Report PDF</button>
+            <button type="button" class="btn btn-primary" id="btnDownloadGstPdf">Download Report PDF</button>
+            <button type="button" class="btn btn-accent" id="btnDownloadGstCsv">Export CSV (Excel)</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="report-filters-row">
+            <div class="preset-pills">
+              <button type="button" class="btn btn-sm btn-ghost gst-preset active" data-preset="all">All Dates</button>
+              <button type="button" class="btn btn-sm btn-ghost gst-preset" data-preset="this_month">This Month</button>
+              <button type="button" class="btn btn-sm btn-ghost gst-preset" data-preset="last_month">Last Month</button>
+              <button type="button" class="btn btn-sm btn-ghost gst-preset" data-preset="fy">Current FY</button>
+            </div>
+            <div class="report-date-inputs">
+              <div class="field-group">
+                <label for="gstFromDate">From Date</label>
+                <input type="date" id="gstFromDate" />
+              </div>
+              <div class="field-group">
+                <label for="gstToDate">To Date</label>
+                <input type="date" id="gstToDate" />
+              </div>
+              <div class="field-group" style="min-width: 210px;">
+                <label for="gstCustomerFilter">Customer / Distributor</label>
+                <select id="gstCustomerFilter"><option value="">All Customers</option></select>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnRunGstReport" style="align-self: flex-end;">Apply Filter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="gstKpiGrid">
+          <div class="kpi-card"><span>Invoices</span><strong id="gstKpiInvoices">0</strong></div>
+          <div class="kpi-card"><span>Taxable Value</span><strong id="gstKpiTaxable">0</strong></div>
+          <div class="kpi-card"><span>Total CGST</span><strong id="gstKpiCgst">0</strong></div>
+          <div class="kpi-card"><span>Total SGST</span><strong id="gstKpiSgst">0</strong></div>
+          <div class="kpi-card"><span>Total GST</span><strong id="gstKpiTotalGst">0</strong></div>
+          <div class="kpi-card"><span>Grand Total</span><strong id="gstKpiGrand">0</strong></div>
+        </div>
+
+        <div class="card">
+          <div class="subtabs-bar">
+            <button type="button" class="subtab-btn active" data-gst-subtab="invoices">Sales GST Register</button>
+            <button type="button" class="subtab-btn" data-gst-subtab="hsn">HSN Summary (Table 12)</button>
+            <button type="button" class="subtab-btn" data-gst-subtab="rates">Tax Rate Summary</button>
+            <button type="button" class="subtab-btn" data-gst-subtab="customers">Customer-wise Summary</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="gstReportTable">
+              <thead id="gstReportHead"></thead>
+              <tbody id="gstReportBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: COMPANY SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>Company / Seller Settings</h1>
+            <p class="subtitle">Configure the distributor header and signatory printed on every GST invoice PDF.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary" id="btnSaveSettings">Save Settings</button>
+          </div>
+        </header>
+
+        <div class="card settings-card">
+          <form id="settingsForm" class="form-grid">
+            <div class="field-group">
+              <label for="setCompanyName">Company Name *</label>
+              <input type="text" id="setCompanyName" required />
+            </div>
+            <div class="field-group">
+              <label for="setCompanySubtitle">Subtitle / Tagline</label>
+              <input type="text" id="setCompanySubtitle" />
+            </div>
+            <div class="field-group">
+              <label for="setAddress1">Address Line 1</label>
+              <input type="text" id="setAddress1" />
+            </div>
+            <div class="field-group">
+              <label for="setAddress2">Address Line 2</label>
+              <input type="text" id="setAddress2" />
+            </div>
+            <div class="field-group">
+              <label for="setPhone">Phone</label>
+              <input type="text" id="setPhone" />
+            </div>
+            <div class="field-group">
+              <label for="setDlNo">DL No</label>
+              <input type="text" id="setDlNo" />
+            </div>
+            <div class="field-group">
+              <label for="setGstin">GSTIN</label>
+              <input type="text" id="setGstin" />
+            </div>
+            <div class="field-group">
+              <label for="setNextInv">Next Invoice #</label>
+              <input type="number" id="setNextInv" min="1" />
+            </div>
+            <div class="field-group">
+              <label for="setSignFor">Signatory Company Line</label>
+              <input type="text" id="setSignFor" />
+            </div>
+            <div class="field-group">
+              <label for="setSignLabel">Signatory Label</label>
+              <input type="text" id="setSignLabel" />
+            </div>
+            <div class="field-group col-span-2">
+              <label class="checkbox-label">
+                <input type="checkbox" id="setAllowNegStock" checked />
+                Allow saving invoices even when batch stock is lower than Qty + Bonus (shows warning only)
+              </label>
+            </div>
+          </form>
+        </div>
+
+        <div id="defaultPwBanner" class="stock-warn-box hidden" style="max-width:780px;margin-bottom:16px;">
+          Security Notice: You are currently using the default administrator password. Please update your password below.
+        </div>
+
+        <div class="card settings-card">
+          <div class="card-toolbar">
+            <h2>Change My Password</h2>
+          </div>
+          <form id="changePasswordForm" class="form-grid">
+            <div class="field-group col-span-2">
+              <label for="cpCurrent">Current Password *</label>
+              <input type="password" id="cpCurrent" required autocomplete="current-password" />
+            </div>
+            <div class="field-group">
+              <label for="cpNew">New Password * (min 4 characters)</label>
+              <input type="password" id="cpNew" required minlength="4" autocomplete="new-password" />
+            </div>
+            <div class="field-group">
+              <label for="cpConfirm">Confirm New Password *</label>
+              <input type="password" id="cpConfirm" required minlength="4" autocomplete="new-password" />
+            </div>
+            <div class="col-span-2" style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">Update Password</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card settings-card hidden" id="usersAdminCard">
+          <div class="card-toolbar">
+            <h2>User Accounts &amp; Access</h2>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddUser">+ Add User</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Full Name</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card settings-card hidden" id="backupAdminCard">
+          <div class="card-toolbar">
+            <div>
+              <h2 style="margin:0;">Database Backup &amp; Restore</h2>
+              <p class="subtitle" style="margin-top:2px;">Daily automatic backups are stored in <code>data/backups/</code>. Download a copy for USB/cloud safekeeping or restore anytime.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-sm btn-secondary" id="btnCreateBackup">Create Server Backup</button>
+              <a class="btn btn-sm btn-primary" id="btnDownloadLiveBackup" href="/api/backups/download-live">Download Backup (.db)</a>
+            </div>
+          </div>
+
+          <div class="batch-init-box" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:var(--navy);">Restore from Backup File (.db):</strong>
+            <input type="file" id="backupRestoreFile" accept=".db" style="width:auto;flex:1;min-width:210px;" />
+            <button type="button" class="btn btn-sm btn-danger" id="btnRestoreFromFile">Restore Uploaded File</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Backup File</th>
+                  <th>Created</th>
+                  <th class="num">Size</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="backupsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CUSTOMER -->
+  <div id="modalCustomer" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalCustomerTitle">Add Customer / Distributor</h3>
+        <button type="button" class="close-btn" data-close="modalCustomer">&times;</button>
+      </div>
+      <form id="customerForm" class="modal-body form-grid">
+        <input type="hidden" id="custId" />
+        <div class="field-group col-span-2">
+          <label for="custName">Customer / Distributor Name *</label>
+          <input type="text" id="custName" required placeholder="e.g. DEE-TEE ENTERPRISES" />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="custAddr1">Address Line 1</label>
+          <input type="text" id="custAddr1" placeholder="Street / Market / Area" />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="custAddr2">Address Line 2</label>
+          <input type="text" id="custAddr2" placeholder="City / District / Pin" />
+        </div>
+        <div class="field-group">
+          <label for="custPhone">Phone</label>
+          <input type="text" id="custPhone" placeholder="e.g. 9419024051" />
+        </div>
+        <div class="field-group">
+          <label for="custDlNo">DL No</label>
+          <input type="text" id="custDlNo" placeholder="e.g. JKBRA-102454/55" />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="custGstin">GSTIN</label>
+          <input type="text" id="custGstin" placeholder="e.g. 01AAGFD7762A1ZY" />
+        </div>
+        <div class="modal-footer col-span-2">
+          <button type="button" class="btn btn-ghost" data-close="modalCustomer">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MEDICINE -->
+  <div id="modalMedicine" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalMedicineTitle">Add Medicine</h3>
+        <button type="button" class="close-btn" data-close="modalMedicine">&times;</button>
+      </div>
+      <form id="medicineForm" class="modal-body form-grid">
+        <input type="hidden" id="medId" />
+        <div class="field-group col-span-2">
+          <label for="medName">Particular (Medicine Name) *</label>
+          <input type="text" id="medName" required placeholder="e.g. ELZI-D TAB" />
+        </div>
+        <div class="field-group">
+          <label for="medHsn">HSN Code</label>
+          <input type="text" id="medHsn" placeholder="e.g. 30049099" />
+        </div>
+        <div class="field-group">
+          <label for="medUnit">Unit</label>
+          <input type="text" id="medUnit" value="BOX" placeholder="BOX, STRIP, BOTTLE" />
+        </div>
+        <div class="field-group">
+          <label for="medSgst">Default SGST %</label>
+          <input type="number" step="0.01" id="medSgst" value="2.5" />
+        </div>
+        <div class="field-group">
+          <label for="medCgst">Default CGST %</label>
+          <input type="number" step="0.01" id="medCgst" value="2.5" />
+        </div>
+        <div class="field-group">
+          <label for="medRate">Default Rate (Optional)</label>
+          <input type="number" step="0.01" id="medRate" value="0" />
+        </div>
+        <div class="field-group">
+          <label for="medManufacturer">Manufacturer / Company</label>
+          <input type="text" id="medManufacturer" list="manufacturerDatalist" placeholder="e.g. Liveon Formulations Pvt. Ltd." />
+          <datalist id="manufacturerDatalist"></datalist>
+        </div>
+
+        <div id="initialBatchSection" class="col-span-2 batch-init-box">
+          <div class="section-mini-title">Initial Batch (Optional — you can add more batches anytime)</div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="medInitBatch">Batch No</label>
+              <input type="text" id="medInitBatch" placeholder="e.g. YT4480" />
+            </div>
+            <div class="field-group">
+              <label for="medInitExpiry">Expiry Date</label>
+              <input type="text" id="medInitExpiry" placeholder="e.g. Feb-28" />
+            </div>
+            <div class="field-group">
+              <label for="medInitMrp">MRP</label>
+              <input type="number" step="0.01" id="medInitMrp" placeholder="e.g. 840" />
+            </div>
+            <div class="field-group">
+              <label for="medInitRevMrp">Rev MRP (Optional)</label>
+              <input type="number" step="0.01" id="medInitRevMrp" placeholder="Optional" />
+            </div>
+            <div class="field-group">
+              <label for="medInitStock">Opening Stock Qty</label>
+              <input type="number" step="any" id="medInitStock" value="0" />
+            </div>
+            <div class="field-group">
+              <label for="medInitThreshold">Low-Stock Alert Level</label>
+              <input type="number" step="any" id="medInitThreshold" value="10" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer col-span-2">
+          <button type="button" class="btn btn-ghost" data-close="modalMedicine">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Medicine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BATCH -->
+  <div id="modalBatch" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalBatchTitle">Add Batch</h3>
+        <button type="button" class="close-btn" data-close="modalBatch">&times;</button>
+      </div>
+      <form id="batchForm" class="modal-body form-grid">
+        <input type="hidden" id="batchId" />
+        <div class="field-group col-span-2">
+          <label for="batchMedSelect">Medicine *</label>
+          <select id="batchMedSelect" required></select>
+        </div>
+        <div class="field-group">
+          <label for="batchNo">Batch No *</label>
+          <input type="text" id="batchNo" required placeholder="e.g. LH-GT26808B" />
+        </div>
+        <div class="field-group">
+          <label for="batchExpiry">Expiry Date *</label>
+          <input type="text" id="batchExpiry" required placeholder="e.g. Apr-28" />
+        </div>
+        <div class="field-group">
+          <label for="batchMrp">MRP *</label>
+          <input type="number" step="0.01" id="batchMrp" required placeholder="e.g. 1250" />
+        </div>
+        <div class="field-group">
+          <label for="batchRevMrp">Rev MRP (Optional)</label>
+          <input type="number" step="0.01" id="batchRevMrp" placeholder="Blank if none" />
+        </div>
+        <div class="field-group">
+          <label for="batchDefRate">Batch Sale Rate (for Invoices)</label>
+          <input type="number" step="0.01" id="batchDefRate" placeholder="Rate used when this batch is selected" />
+        </div>
+        <div class="field-group">
+          <label for="batchManufacturer">Manufacturer / Company</label>
+          <input type="text" id="batchManufacturer" list="manufacturerDatalist" placeholder="Optional" />
+        </div>
+        <div class="field-group">
+          <label for="batchStockQty">Current Stock Qty</label>
+          <input type="number" step="any" id="batchStockQty" value="0" />
+        </div>
+        <div class="field-group">
+          <label for="batchLowThreshold">Low-Stock Alert Level</label>
+          <input type="number" step="any" id="batchLowThreshold" value="10" />
+        </div>
+        <div class="modal-footer col-span-2">
+          <button type="button" class="btn btn-ghost" data-close="modalBatch">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Batch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECEIVE STOCK FROM MANUFACTURER (NEW BATCHES) -->
+  <div id="modalReceiveStock" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-xl" style="height: auto; max-height: 92vh;">
+      <div class="modal-header">
+        <h3>Receive Medicine Stock from Manufacturer (New Batches)</h3>
+        <button type="button" class="close-btn" data-close="modalReceiveStock">&times;</button>
+      </div>
+      <form id="receiveStockForm" class="modal-body">
+        <div class="meta-grid" style="margin-bottom: 14px;">
+          <div class="field-group col-span-2">
+            <div class="label-row">
+              <label for="recMfgSelect">Pharmaceutical Manufacturing Company *</label>
+              <button type="button" class="link-btn" id="btnQuickAddMfg">+ Add Manufacturer</button>
+            </div>
+            <input type="text" id="recMfgName" list="manufacturerDatalist" required placeholder="Select or type manufacturing company name..." />
+          </div>
+          <div class="field-group">
+            <label for="recBillNo">Supplier Bill / Challan # *</label>
+            <input type="text" id="recBillNo" required placeholder="e.g. MFG-2026-104" />
+          </div>
+          <div class="field-group">
+            <label for="recDate">Arrival Date *</label>
+            <input type="date" id="recDate" required />
+          </div>
+        </div>
+
+        <div class="card-toolbar">
+          <span class="section-mini-title" style="margin:0;">Arriving Medicine Batches</span>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-sm btn-ghost" id="btnRecQuickMed">+ New Medicine</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddRecRow">+ Add Medicine Row</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="line-items-table">
+            <thead>
+              <tr>
+                <th style="min-width: 170px;">Medicine *</th>
+                <th style="width: 118px;">Batch Mode</th>
+                <th style="min-width: 135px;">Batch No *</th>
+                <th style="width: 78px;">MRP *</th>
+                <th style="width: 78px;">Rev MRP</th>
+                <th style="width: 82px;">Expiry *</th>
+                <th style="width: 72px;">Qty In *</th>
+                <th style="width: 68px;">Free Qty</th>
+                <th style="width: 82px;">Pur. Rate</th>
+                <th style="width: 82px;">Sale Rate</th>
+                <th style="width: 64px;">GST %</th>
+                <th style="width: 84px;">Line Total</th>
+                <th style="width: 34px;"></th>
+              </tr>
+            </thead>
+            <tbody id="recLinesBody"></tbody>
+          </table>
+        </div>
+
+        <div class="invoice-summary-bar" style="margin-top: 12px;">
+          <div class="words-box">
+            <label for="recNotes" style="font-size:12px;font-weight:600;color:var(--muted);">Notes (Optional)</label>
+            <input type="text" id="recNotes" placeholder="Transport / GRN / remarks..." style="margin-top:4px;" />
+          </div>
+          <div class="totals-box">
+            <div class="tot-row"><span>Total Units Entering Stock</span><strong id="recSumUnits">0</strong></div>
+            <div class="tot-row"><span>Taxable Purchase</span><strong id="recSumSubtotal">0</strong></div>
+            <div class="tot-row"><span>Input GST</span><strong id="recSumGst">0</strong></div>
+            <div class="tot-row grand"><span>Bill Total</span><strong id="recSumTotal">0</strong></div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 14px;">
+          <button type="button" class="btn btn-ghost" data-close="modalReceiveStock">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Stock-In &amp; Create Batches</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MANUFACTURER -->
+  <div id="modalManufacturer" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalMfgTitle">Add Manufacturing Company</h3>
+        <button type="button" class="close-btn" data-close="modalManufacturer">&times;</button>
+      </div>
+      <form id="manufacturerForm" class="modal-body form-grid">
+        <input type="hidden" id="mfgId" />
+        <div class="field-group col-span-2">
+          <label for="mfgName">Manufacturing Company Name *</label>
+          <input type="text" id="mfgName" required placeholder="e.g. Liveon Formulations Pvt. Ltd." />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="mfgAddress">Address</label>
+          <input type="text" id="mfgAddress" placeholder="Industrial Estate / City" />
+        </div>
+        <div class="field-group">
+          <label for="mfgPhone">Phone</label>
+          <input type="text" id="mfgPhone" />
+        </div>
+        <div class="field-group">
+          <label for="mfgDlNo">DL No</label>
+          <input type="text" id="mfgDlNo" />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="mfgGstin">GSTIN</label>
+          <input type="text" id="mfgGstin" />
+        </div>
+        <div class="modal-footer col-span-2">
+          <button type="button" class="btn btn-ghost" data-close="modalManufacturer">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Manufacturer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PURCHASE RECEIPT DETAIL -->
+  <div id="modalPurchaseDetail" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-xl" style="height: auto; max-height: 85vh;">
+      <div class="modal-header">
+        <h3 id="modalPurchaseTitle">Stock-In Receipt</h3>
+        <button type="button" class="close-btn" data-close="modalPurchaseDetail">&times;</button>
+      </div>
+      <div class="modal-body" id="purchaseDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: STOCK ADJUST / PURCHASE -->
+  <div id="modalStockAdjust" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalStockTitle">Stock In / Adjustment</h3>
+        <button type="button" class="close-btn" data-close="modalStockAdjust">&times;</button>
+      </div>
+      <form id="stockAdjustForm" class="modal-body form-grid">
+        <div class="field-group col-span-2">
+          <label for="stockBatchSelect">Medicine &amp; Batch *</label>
+          <select id="stockBatchSelect" required></select>
+        </div>
+        <div class="field-group">
+          <label for="stockMoveType">Movement Type *</label>
+          <select id="stockMoveType">
+            <option value="PURCHASE">Stock In / Purchase (+)</option>
+            <option value="RETURN">Customer Return (+)</option>
+            <option value="ADJUSTMENT">Manual Adjustment (+/-)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="stockChangeQty">Quantity Change *</label>
+          <input type="number" step="any" id="stockChangeQty" required placeholder="e.g. 50 or -5" />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="stockReference">Reference (Supplier Bill # / Reason)</label>
+          <input type="text" id="stockReference" placeholder="e.g. Purchase Bill #INV-104" />
+        </div>
+        <div class="field-group col-span-2">
+          <label for="stockNotes">Notes</label>
+          <input type="text" id="stockNotes" placeholder="Optional notes" />
+        </div>
+        <div class="modal-footer col-span-2">
+          <button type="button" class="btn btn-ghost" data-close="modalStockAdjust">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: USER ACCOUNT -->
+  <div id="modalUser" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalUserTitle">Add User Account</h3>
+        <button type="button" class="close-btn" data-close="modalUser">&times;</button>
+      </div>
+      <form id="userForm" class="modal-body form-grid">
+        <input type="hidden" id="usrId" />
+        <div class="field-group">
+          <label for="usrUsername">Username *</label>
+          <input type="text" id="usrUsername" required placeholder="e.g. billing1" />
+        </div>
+        <div class="field-group">
+          <label for="usrFullName">Full Name</label>
+          <input type="text" id="usrFullName" placeholder="e.g. Billing Staff" />
+        </div>
+        <div class="field-group">
+          <label for="usrRole">Role *</label>
+          <select id="usrRole">
+            <option value="staff">Staff (Billing, Stock &amp; Reports)</option>
+            <option value="admin">Admin (Full Access + Settings &amp; Users)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="usrPassword" id="usrPasswordLabel">Password * (min 4 chars)</label>
+          <input type="password" id="usrPassword" placeholder="Enter password" />
+        </div>
+        <div class="field-group col-span-2">
+          <label class="checkbox-label">
+            <input type="checkbox" id="usrActive" checked />
+            Account is active (can sign in)
+          </label>
+        </div>
+        <div class="modal-footer col-span-2">
+          <button type="button" class="btn btn-ghost" data-close="modalUser">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PDF PREVIEW -->
+  <div id="modalPdf" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <h3 id="modalPdfTitle">Invoice PDF Preview</h3>
+        <div class="header-actions">
+          <a id="btnPdfDownloadLink" class="btn btn-sm btn-primary" href="#" download>Download PDF</a>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnPdfPrint">Print</button>
+          <button type="button" class="close-btn" data-close="modalPdf">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body pdf-frame-wrap">
+        <iframe id="pdfPreviewFrame" title="GST Invoice PDF"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
